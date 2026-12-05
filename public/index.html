@@ -148,7 +148,7 @@ dl{margin:0;display:grid;gap:1rem}dt{color:var(--mut);font-size:.95rem}dd{margin
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const OWNER='6cb6564293f5cfe1e07e9b41fb0ef7d0a7646d4246ca284989d38d5165a9f3f7';
-const PHOTO='',MUSIC=''; // doimiy rasm/musiqa uchun data: havolani shu yerga qo’yish mumkin
+const PHOTO='/photo.jpg',MUSIC='/music.mp3'; // doimiy rasm/musiqa uchun data: havolani shu yerga qo’yish mumkin
 const $=id=>document.getElementById(id);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -160,24 +160,26 @@ const get=k=>DB().then(d=>new Promise(ok=>{const q=d.transaction('f').objectStor
 
 /* ---------- rasm ---------- */
 function setPhoto(src){if(!src)return;const i=$('pimg');i.src=src;i.style.display='block';$('let').style.display='none'}
+{const im=$('pimg');im.onerror=()=>{im.style.display='none';$('let').style.display=''}}
 setPhoto(PHOTO);
 get('photo').then(b=>b&&setPhoto(URL.createObjectURL(b)));
 $('fp').onchange=e=>{const f=e.target.files[0];if(!f)return;put('photo',f);setPhoto(URL.createObjectURL(f))};
 
 /* ---------- musiqa ---------- */
-let AC,master,t1,t2,ci=0,custom=MUSIC||'',au=null,playing=false;
+let AC,master,t1,t2,ci=0,custom='',au=null,playing=false,fileOK=false;
+fetch(MUSIC,{method:'HEAD'}).then(r=>{if(r.ok){fileOK=true;if(!custom)custom=MUSIC}}).catch(()=>{});
 const CH=[[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66],[164.81,196,246.94]],PE=[440,523.25,587.33,659.25,783.99,880];
 function pad(){const t=AC.currentTime;CH[ci++%4].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=i?'triangle':'sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+2);g.gain.linearRampToValueAtTime(0,t+7);o.connect(g);g.connect(master);o.start(t);o.stop(t+7.2)})}
 function pluck(){const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.value=PE[Math.random()*PE.length|0];g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.0001,t+1.8);o.connect(g);g.connect(master);o.start(t);o.stop(t+1.9)}
 function startGen(){AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(!master){master=AC.createGain();const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1200;master.connect(lp);lp.connect(AC.destination)}AC.resume();master.gain.value=.9;pad();t1=setInterval(pad,5500);t2=setInterval(pluck,900)}
 function stopGen(){clearInterval(t1);clearInterval(t2);if(master)master.gain.value=0}
-function play(){try{if(custom){au=au||new Audio();if(au.src!==custom)au.src=custom;au.loop=true;au.play().catch(()=>{})}else startGen();playing=true}catch(e){}ui()}
+function play(){try{if(custom){au=au||new Audio();if(au.src!==custom)au.src=custom;au.loop=true;au.play().catch(()=>{custom='';startGen()})}else startGen();playing=true}catch(e){}ui()}
 function stop(){try{if(au)au.pause();stopGen()}catch(e){}playing=false;ui()}
 function ui(){$('mus').textContent='Musiqa: '+(playing?'yoqilgan':'o’chiq');$('mus').setAttribute('aria-pressed',playing)}
 $('mus').onclick=()=>playing?stop():play();
 get('music').then(b=>{if(b)custom=URL.createObjectURL(b)});
 $('fm').onchange=async e=>{const f=e.target.files[0];if(!f)return;await put('music',f);const was=playing;stop();custom=URL.createObjectURL(f);if(was)play()};
-$('rm').onclick=async()=>{await del('music');const was=playing;stop();custom=MUSIC||'';if(was)play()};
+$('rm').onclick=async()=>{await del('music');const was=playing;stop();custom=fileOK?MUSIC:'';if(was)play()};
 
 /* ---------- kirish / egasini aniqlash ---------- */
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
