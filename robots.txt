@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://berdimurodov.up.railway.app/sitemap.xml
